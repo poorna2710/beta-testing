@@ -1,0 +1,703 @@
+<!-- Beta Testing Platform — single-file app with persistent storage -->
+<div id="app"></div>
+
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface-2: #232735;
+    --border: #2e3344;
+    --text: #e6e8ef;
+    --muted: #9aa0b4;
+    --accent: #6c8cff;
+    --accent-2: #4ade80;
+    --danger: #ff6b6b;
+    --warn: #ffcc66;
+    --radius: 12px;
+    --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  }
+  #app * { box-sizing: border-box; }
+  #app {
+    font-family: var(--font);
+    color: var(--text);
+    background: var(--bg);
+    min-height: 600px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  #app h1, #app h2, #app h3 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
+  #app input, #app textarea, #app select, #app button { font-family: inherit; font-size: 14px; }
+  #app input, #app textarea, #app select {
+    width: 100%; padding: 10px 12px; background: var(--surface-2);
+    border: 1px solid var(--border); border-radius: 8px; color: var(--text);
+    outline: none; transition: border-color .15s;
+  }
+  #app input:focus, #app textarea:focus, #app select:focus { border-color: var(--accent); }
+  #app label { display: block; font-size: 12px; color: var(--muted); margin: 0 0 6px; font-weight: 500; }
+  #app .field { margin-bottom: 14px; }
+  #app button {
+    cursor: pointer; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--text); font-weight: 500; transition: all .15s;
+  }
+  #app button:hover { border-color: var(--accent); }
+  #app .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #app .btn-primary:hover { filter: brightness(1.1); }
+  #app .btn-danger { color: var(--danger); }
+  #app .btn-danger:hover { border-color: var(--danger); }
+  #app .btn-sm { padding: 6px 10px; font-size: 12px; }
+  #app .muted { color: var(--muted); }
+  #app .row { display: flex; gap: 12px; }
+  #app .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px;
+  }
+  /* Auth */
+  #app .auth-wrap {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 600px; padding: 24px; background:
+      radial-gradient(900px 500px at 20% 0%, rgba(108,140,255,.12), transparent),
+      radial-gradient(700px 500px at 90% 100%, rgba(74,222,128,.08), transparent);
+  }
+  #app .auth-card { width: 100%; max-width: 400px; }
+  #app .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+  #app .logo-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #ff8fc7, #d94c9d);
+    display: grid; place-items: center; font-weight: 700; color: #0f1117;
+  }
+  #app .tabs { display: flex; gap: 6px; margin: 16px 0; }
+  #app .tabs button { flex: 1; background: transparent; }
+  #app .tabs button.active { background: var(--surface-2); border-color: var(--accent); }
+  /* Layout */
+  #app .shell { display: flex; min-height: 600px; }
+  #app .sidebar {
+    width: 230px; background: var(--surface); border-right: 1px solid var(--border);
+    padding: 18px 14px; display: flex; flex-direction: column; gap: 4px; flex-shrink: 0;
+  }
+  #app .nav-item {
+    text-align: left; background: transparent; border: none; padding: 10px 12px;
+    border-radius: 8px; color: var(--muted); font-weight: 500; display: flex;
+    align-items: center; gap: 10px; width: 100%;
+  }
+  #app .nav-item:hover { background: var(--surface-2); color: var(--text); }
+  #app .nav-item.active { background: var(--surface-2); color: var(--text); }
+  #app .nav-item .ic { width: 18px; text-align: center; }
+  #app .main { flex: 1; padding: 28px; overflow-y: auto; max-height: 760px; }
+  #app .page-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 22px; gap: 16px; }
+  #app .page-head p { margin: 4px 0 0; }
+  #app .badge {
+    display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px;
+    font-weight: 600; background: var(--surface-2); border: 1px solid var(--border);
+  }
+  #app .badge.green { color: var(--accent-2); border-color: rgba(74,222,128,.3); }
+  #app .badge.blue { color: var(--accent); border-color: rgba(108,140,255,.3); }
+  #app .badge.warn { color: var(--warn); border-color: rgba(255,204,102,.3); }
+  #app .badge.danger { color: var(--danger); border-color: rgba(255,107,107,.3); }
+  #app table { width: 100%; border-collapse: collapse; }
+  #app th, #app td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }
+  #app th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  #app .grid { display: grid; gap: 16px; }
+  #app .grid-3 { grid-template-columns: repeat(3, 1fr); }
+  #app .grid-2 { grid-template-columns: repeat(2, 1fr); }
+  #app .stat { padding: 18px; }
+  #app .stat .num { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+  #app .stat .lbl { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  #app .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--surface-2); border: 1px solid var(--accent); padding: 12px 18px;
+    border-radius: 10px; z-index: 99; box-shadow: 0 8px 30px rgba(0,0,0,.4); font-size: 14px;
+  }
+  #app .empty { text-align: center; padding: 40px; color: var(--muted); }
+  #app .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  #app .img-thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); }
+  #app .forum-post { border-bottom: 1px solid var(--border); padding: 14px 0; }
+  #app .forum-post:last-child { border-bottom: none; }
+  #app .avatar {
+    width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+    font-size: 12px; font-weight: 600; color: #0f1117; flex-shrink: 0;
+  }
+  #app .reply { margin-left: 42px; border-left: 2px solid var(--border); padding: 10px 0 10px 14px; }
+  #app .email-preview {
+    background: #fff; color: #1a1a1a; border-radius: 8px; padding: 20px;
+    font-family: var(--font); line-height: 1.6;
+  }
+  #app .email-preview .eml-head { border-bottom: 1px solid #eee; padding-bottom: 12px; margin-bottom: 14px; }
+  #app .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 20px; border-bottom: 1px solid var(--border); background: var(--surface);
+  }
+  #app .seg { display: flex; gap: 4px; background: var(--surface-2); padding: 4px; border-radius: 8px; }
+  #app .seg button { background: transparent; border: none; padding: 6px 12px; font-size: 13px; color: var(--muted); }
+  #app .seg button.active { background: var(--accent); color: #fff; border-radius: 6px; }
+  @media (max-width: 720px) {
+    #app .shell { flex-direction: column; }
+    #app .sidebar { width: 100%; flex-direction: row; overflow-x: auto; }
+    #app .grid-3, #app .grid-2 { grid-template-columns: 1fr; }
+    #app .main { padding: 18px; }
+  }
+</style>
+
+<script>
+(function () {
+  const $app = document.getElementById('app');
+  const K = 'btp_v1';
+
+  // ---------- storage ----------
+  async function load() {
+    try {
+      const r = await window.storage.get(K, true);
+      const s = r ? JSON.parse(r.value) : seed();
+      if (!s.admin) s.admin = { user: 'admin', pass: 'admin123' };
+      if (s.testers) s.testers = s.testers.filter(t => t.id !== 't1');
+      return s;
+    } catch (e) { return seed(); }
+  }
+  async function save(s) {
+    try { await window.storage.set(K, JSON.stringify(s), true); }
+    catch (e) { console.error('save failed', e); }
+  }
+  function seed() {
+    return {
+      admin: { user: 'admin', pass: 'admin123' },
+      contacts: [
+        { id: 'c1', name: 'Maya Chen', email: 'maya@example.com' },
+        { id: 'c2', name: 'Omar Reyes', email: 'omar@example.com' },
+        { id: 'c3', name: 'Priya Shah', email: 'priya@example.com' }
+      ],
+      products: ['Aurora Mobile App', 'Nimbus Dashboard'],
+      campaigns: [],   // {id, product, subject, body, sent:[{name,email}], date}
+      testers: [],     // {id, name, email, username, password, product}
+      feedback: [],    // {id, username, product, type, title, detail, images:[], date}
+      posts: []        // {id, username, body, date, replies:[{username,body,date}]}
+    };
+  }
+
+  // ---------- state ----------
+  let S = null;
+  let session = null; // {role:'admin'} or {role:'tester', tester}
+  let adminTab = 'dashboard';
+  let testerTab = 'feedback';
+  let toastMsg = '';
+
+  function uid() { return Math.random().toString(36).slice(2, 9); }
+  function avatarColor(s) {
+    const colors = ['#6c8cff', '#4ade80', '#ffcc66', '#ff6b6b', '#c084fc', '#22d3ee'];
+    let h = 0; for (const c of s) h = c.charCodeAt(0) + ((h << 5) - h);
+    return colors[Math.abs(h) % colors.length];
+  }
+  function initials(n) { return n.split(' ').map(w => w[0]).slice(0, 2).join('').toUpperCase(); }
+  function fmt(d) { return new Date(d).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  function esc(s) { return (s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+  function toast(m) { toastMsg = m; render(); setTimeout(() => { toastMsg = ''; render(); }, 2600); }
+
+  // ---------- render ----------
+  function render() {
+    if (!session) $app.innerHTML = authView();
+    else if (session.role === 'admin') $app.innerHTML = shell(adminNav(), adminContent());
+    else $app.innerHTML = shell(testerNav(), testerContent());
+    if (toastMsg) $app.insertAdjacentHTML('beforeend', `<div class="toast">${esc(toastMsg)}</div>`);
+    wire();
+  }
+
+  // ---------- auth ----------
+  let authMode = 'tester';
+  function authView() {
+    return `
+    <div class="auth-wrap"><div class="auth-card card">
+      <div class="logo"><div class="logo-mark">β</div><div>
+        <h2>BetaBridge</h2><div class="muted" style="font-size:12px">Beta testing platform</div>
+      </div></div>
+      <div class="tabs">
+        <button data-am="tester" class="${authMode==='tester'?'active':''}">Tester login</button>
+        <button data-am="admin" class="${authMode==='admin'?'active':''}">Admin login</button>
+      </div>
+      ${authMode === 'admin' ? `
+        <div class="field"><label>Admin username</label><input id="au" placeholder="admin"></div>
+        <div class="field"><label>Password</label><input id="ap" type="password" placeholder="admin123"></div>
+        <button class="btn-primary" id="adminLogin" style="width:100%">Sign in as admin</button>
+        <p class="muted" style="font-size:12px;margin-top:12px">Demo admin — user: <b>admin</b> · pass: <b>admin123</b></p>
+      ` : `
+        <div class="field"><label>Username</label><input id="tu" placeholder="your username"></div>
+        <div class="field"><label>Password</label><input id="tp" type="password" placeholder="••••••"></div>
+        <button class="btn-primary" id="testerLogin" style="width:100%">Sign in</button>
+        <p class="muted" style="font-size:12px;margin-top:12px">Testers receive credentials after accepting an email invite.</p>
+      `}
+    </div></div>`;
+  }
+
+  function shell(nav, content) {
+    const who = session.role === 'admin' ? 'Admin' : session.tester.name;
+    return `<div class="shell">
+      <div class="sidebar">
+        <div class="logo" style="padding:0 8px 12px"><div class="logo-mark">β</div><b>BetaBridge</b></div>
+        ${nav}
+        <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:10px;padding:8px">
+            <div class="avatar" style="background:${avatarColor(who)}">${initials(who)}</div>
+            <div style="font-size:13px;overflow:hidden"><div style="font-weight:600;white-space:nowrap;text-overflow:ellipsis;overflow:hidden">${esc(who)}</div>
+            <div class="muted" style="font-size:11px">${session.role}</div></div>
+          </div>
+          <button id="logout" class="btn-sm" style="width:100%;margin-top:6px">Sign out</button>
+        </div>
+      </div>
+      <div class="main">${content}</div>
+    </div>`;
+  }
+
+  // ---------- ADMIN ----------
+  function adminNav() {
+    const items = [['dashboard','Dashboard','◈'],['contacts','Beta contacts','◉'],['campaigns','Email blasts','✉'],['testers','Active testers','◐'],['feedback','Feedback','◫'],['forum','Forum','◧'],['settings','Settings','⚙']];
+    return items.map(([k,l,i]) => `<button class="nav-item ${adminTab===k?'active':''}" data-atab="${k}"><span class="ic">${i}</span>${l}</button>`).join('');
+  }
+  function adminContent() {
+    if (adminTab === 'dashboard') return adminDashboard();
+    if (adminTab === 'contacts') return adminContacts();
+    if (adminTab === 'campaigns') return adminCampaigns();
+    if (adminTab === 'testers') return adminTesters();
+    if (adminTab === 'feedback') return feedbackView(false);
+    if (adminTab === 'forum') return forumView();
+    if (adminTab === 'settings') return adminSettings();
+  }
+
+  function adminSettings() {
+    return `
+    <div class="page-head"><div><h1>Settings</h1><p class="muted">Update your admin login credentials</p></div></div>
+    <div class="card" style="max-width:440px">
+      <h3 style="margin-bottom:14px">Change admin login</h3>
+      <div class="field"><label>Username</label><input id="saUser" value="${esc(S.admin.user)}"></div>
+      <div class="field"><label>Current password</label><input id="saCur" type="password" placeholder="Required to save"></div>
+      <div class="field"><label>New password</label><input id="saNew" type="password" placeholder="Leave blank to keep current"></div>
+      <div class="field"><label>Confirm new password</label><input id="saNew2" type="password" placeholder="Re-enter new password"></div>
+      <button class="btn-primary" id="saveAdmin">Save changes</button>
+    </div>`;
+  }
+
+  function adminDashboard() {
+    const byProduct = {};
+    S.testers.forEach(t => { byProduct[t.product] = (byProduct[t.product] || 0) + 1; });
+    return `
+    <div class="page-head"><div><h1>Dashboard</h1><p class="muted">Overview of your beta program</p></div></div>
+    <div class="grid grid-3" style="margin-bottom:20px">
+      <div class="card stat"><div class="num">${S.contacts.length}</div><div class="lbl">Beta contacts</div></div>
+      <div class="card stat"><div class="num">${S.testers.length}</div><div class="lbl">Active testers</div></div>
+      <div class="card stat"><div class="num">${S.feedback.length}</div><div class="lbl">Feedback reports</div></div>
+    </div>
+    <div class="grid grid-2">
+      <div class="card"><h3 style="margin-bottom:14px">Testers per product</h3>
+        ${Object.keys(byProduct).length ? Object.entries(byProduct).map(([p,n])=>`
+          <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+            <span>${esc(p)}</span><span class="badge blue">${n} testing</span></div>`).join('')
+          : '<div class="empty">No active testers yet</div>'}
+      </div>
+      <div class="card"><h3 style="margin-bottom:14px">Recent feedback</h3>
+        ${S.feedback.slice(-4).reverse().map(f=>`
+          <div style="padding:8px 0;border-bottom:1px solid var(--border)">
+            <span class="badge ${f.type==='Bug'?'danger':'green'}">${f.type}</span>
+            <span style="margin-left:8px">${esc(f.title)}</span>
+            <div class="muted" style="font-size:12px">${esc(f.username)} · ${esc(f.product)}</div></div>`).join('') || '<div class="empty">No feedback yet</div>'}
+      </div>
+    </div>`;
+  }
+
+  function adminContacts() {
+    return `
+    <div class="page-head"><div><h1>Beta contacts</h1><p class="muted">Your database of potential testers — only you can edit this</p></div></div>
+    <div class="grid grid-2" style="align-items:start">
+      <div class="card">
+        <h3 style="margin-bottom:14px">Add a contact</h3>
+        <div class="field"><label>Name</label><input id="cn" placeholder="Jane Doe"></div>
+        <div class="field"><label>Email</label><input id="ce" placeholder="jane@example.com"></div>
+        <button class="btn-primary" id="addContact">Add contact</button>
+        <hr style="border:none;border-top:1px solid var(--border);margin:20px 0">
+        <h3 style="margin-bottom:8px">Bulk import (CSV)</h3>
+        <p class="muted" style="font-size:12px;margin:0 0 10px">One per line: <code>name, email</code></p>
+        <textarea id="csv" rows="4" placeholder="Maya Chen, maya@example.com&#10;Omar Reyes, omar@example.com"></textarea>
+        <div class="row" style="margin-top:10px">
+          <button id="importCsv">Import pasted CSV</button>
+          <button id="importFile">Upload .csv file</button>
+        </div>
+        <input id="csvFile" type="file" accept=".csv,.txt" style="display:none">
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:14px">${S.contacts.length} contacts</h3>
+        ${S.contacts.length ? `<table><thead><tr><th>Name</th><th>Email</th><th></th></tr></thead><tbody>
+          ${S.contacts.map(c=>`<tr><td>${esc(c.name)}</td><td class="muted">${esc(c.email)}</td>
+            <td style="text-align:right"><button class="btn-sm btn-danger" data-delc="${c.id}">Remove</button></td></tr>`).join('')}
+        </tbody></table>` : '<div class="empty">No contacts yet</div>'}
+      </div>
+    </div>`;
+  }
+
+  function adminCampaigns() {
+    return `
+    <div class="page-head"><div><h1>Email blasts</h1><p class="muted">Invite your contacts to test a product</p></div></div>
+    <div class="grid grid-2" style="align-items:start">
+      <div class="card">
+        <h3 style="margin-bottom:14px">Compose invitation</h3>
+        <div class="field"><label>Product to test</label>
+          <div class="row"><select id="cprod">${S.products.map(p=>`<option>${esc(p)}</option>`).join('')}</select></div>
+        </div>
+        <div class="field"><label>Add a new product</label>
+          <div class="row"><input id="newprod" placeholder="Product name"><button id="addProd" style="white-space:nowrap">Add</button></div>
+        </div>
+        <div class="field"><label>Your products</label>
+          ${S.products.length ? `<div class="pill-row">${S.products.map(p=>{
+            const inUse = S.testers.some(t=>t.product===p);
+            return `<span class="badge blue" style="display:inline-flex;align-items:center;gap:6px">${esc(p)}
+              <span data-delprod="${esc(p)}" title="${inUse?'In use by testers':'Remove'}" style="cursor:pointer;font-weight:700;opacity:${inUse?'.35':'.7'}">×</span></span>`;
+          }).join('')}</div>` : '<span class="muted" style="font-size:12px">No products yet</span>'}
+        </div>
+        <div class="field"><label>Subject</label><input id="csub" value="You're invited to beta test {product}"></div>
+        <div class="field"><label>Message body</label>
+          <textarea id="cbody" rows="5">We'd love your help testing {product}. If you're interested, accept below to get your beta tester login.</textarea>
+        </div>
+        <p class="muted" style="font-size:12px">Use <code>{product}</code> and <code>{name}</code> — they fill in automatically per recipient.</p>
+        <button class="btn-primary" id="sendBlast" style="margin-top:12px">Send to all ${S.contacts.length} contacts</button>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:6px">Email preview</h3>
+        <p class="muted" style="font-size:12px;margin:0 0 12px">Shown to: ${S.contacts[0]?esc(S.contacts[0].name):'a recipient'}</p>
+        <div id="preview"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <h3 style="margin-bottom:14px">Sent blasts</h3>
+      ${S.campaigns.length ? S.campaigns.slice().reverse().map(c=>`
+        <div style="padding:10px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between">
+          <div><b>${esc(c.subject.replace('{product}',c.product))}</b>
+          <div class="muted" style="font-size:12px">${esc(c.product)} · ${fmt(c.date)}</div></div>
+          <span class="badge blue">${c.sent.length} sent</span></div>`).join('') : '<div class="empty">No blasts sent yet</div>'}
+    </div>
+    <!-- simulated inbox: lets you act as recipients to accept invites -->
+    <div class="card" style="margin-top:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h3>📥 Simulated inbox</h3><span class="badge warn">demo</span>
+      </div>
+      <p class="muted" style="font-size:12px;margin:0 0 14px">Real email sending needs a backend. Here, accept an invite on behalf of a contact to create their tester login.</p>
+      ${pendingInvites()}
+    </div>`;
+  }
+
+  function pendingInvites() {
+    // a contact has a pending invite for each campaign product they aren't yet testing
+    const rows = [];
+    S.campaigns.forEach(c => {
+      c.sent.forEach(r => {
+        const already = S.testers.find(t => t.email === r.email && t.product === c.product);
+        if (!already) rows.push({ ...r, product: c.product, cid: c.id });
+      });
+    });
+    if (!rows.length) return '<div class="empty">No pending invites. Send a blast first.</div>';
+    return rows.map(r => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div><b>${esc(r.name)}</b> <span class="muted">— invited to test</span> <span class="badge blue">${esc(r.product)}</span>
+        <div class="muted" style="font-size:12px">${esc(r.email)}</div></div>
+        <button class="btn-primary btn-sm" data-accept="${esc(r.email)}|${esc(r.product)}">Accept &amp; create login</button>
+      </div>`).join('');
+  }
+
+  function renderPreview() {
+    const prod = document.getElementById('cprod')?.value || '{product}';
+    const sub = (document.getElementById('csub')?.value || '').replace(/{product}/g, prod);
+    const body = (document.getElementById('cbody')?.value || '').replace(/{product}/g, prod);
+    const name = S.contacts[0]?.name || 'there';
+    const el = document.getElementById('preview');
+    if (el) el.innerHTML = `<div class="email-preview">
+      <div class="eml-head"><div style="font-size:12px;color:#888">Subject</div><b>${esc(sub)}</b></div>
+      <p>Dear ${esc(name)},</p><p>${esc(body)}</p>
+      <p><a style="display:inline-block;background:#6c8cff;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none">Accept invite</a></p>
+      <p style="color:#888;font-size:12px">— The ${esc(prod)} team</p></div>`;
+  }
+
+  function adminTesters() {
+    return `
+    <div class="page-head"><div><h1>Active testers</h1><p class="muted">Who signed up and what they're testing</p></div></div>
+    <div class="card">
+      ${S.testers.length ? `<table><thead><tr><th>Name</th><th>Username</th><th>Testing</th><th>Reports</th><th></th></tr></thead><tbody>
+        ${S.testers.map(t=>{
+          const n = S.feedback.filter(f=>f.username===t.username && f.product===t.product).length;
+          return `<tr><td>${esc(t.name)}</td><td><code>${esc(t.username)}</code></td>
+          <td><span class="badge blue">${esc(t.product)}</span></td>
+          <td>${n}</td>
+          <td style="text-align:right"><button class="btn-sm" data-creds="${t.id}">Show login</button></td></tr>`;
+        }).join('')}
+      </tbody></table>` : '<div class="empty">No testers yet. Send an email blast and accept invites.</div>'}
+    </div>`;
+  }
+
+  // ---------- TESTER ----------
+  function testerNav() {
+    const items = [['feedback','Submit feedback','◫'],['myreports','My reports','◰'],['forum','Community forum','◧'],['settings','Settings','⚙']];
+    return items.map(([k,l,i]) => `<button class="nav-item ${testerTab===k?'active':''}" data-ttab="${k}"><span class="ic">${i}</span>${l}</button>`).join('');
+  }
+  function testerContent() {
+    const t = session.tester;
+    if (testerTab === 'feedback') return testerFeedbackForm();
+    if (testerTab === 'myreports') return testerReports();
+    if (testerTab === 'forum') return forumView();
+    if (testerTab === 'settings') return testerSettings();
+  }
+
+  function testerSettings() {
+    const t = session.tester;
+    return `
+    <div class="page-head"><div><h1>Settings</h1><p class="muted">Update the login you were given when you signed up</p></div></div>
+    <div class="card" style="max-width:440px">
+      <h3 style="margin-bottom:14px">Change your login</h3>
+      <div class="field"><label>Username</label><input id="stUser" value="${esc(t.username)}"></div>
+      <div class="field"><label>Current password</label><input id="stCur" type="password" placeholder="Required to save"></div>
+      <div class="field"><label>New password</label><input id="stNew" type="password" placeholder="Leave blank to keep current"></div>
+      <div class="field"><label>Confirm new password</label><input id="stNew2" type="password" placeholder="Re-enter new password"></div>
+      <button class="btn-primary" id="saveTester">Save changes</button>
+    </div>`;
+  }
+
+  function testerFeedbackForm() {
+    const t = session.tester;
+    return `
+    <div class="page-head"><div><h1>Submit feedback</h1>
+      <p class="muted">Testing <span class="badge blue">${esc(t.product)}</span></p></div></div>
+    <div class="card" style="max-width:640px">
+      <div class="field"><label>Type</label>
+        <select id="ftype"><option>Bug</option><option>Feedback</option><option>Feature request</option></select></div>
+      <div class="field"><label>Title</label><input id="ftitle" placeholder="Short summary"></div>
+      <div class="field"><label>Details</label><textarea id="fdetail" rows="5" placeholder="What happened? Steps to reproduce, expected vs actual..."></textarea></div>
+      <div class="field"><label>Attach screenshots</label>
+        <input id="fimg" type="file" accept="image/*" multiple>
+        <div id="imgPreview" class="grid grid-3" style="margin-top:10px"></div></div>
+      <button class="btn-primary" id="submitFeedback">Submit report</button>
+    </div>`;
+  }
+
+  let pendingImages = [];
+  function testerReports() {
+    const t = session.tester;
+    return feedbackView(true, t.username);
+  }
+
+  // shared feedback view (admin sees all, tester sees own)
+  function feedbackView(isTester, username) {
+    let items = S.feedback.slice().reverse();
+    if (isTester) items = items.filter(f => f.username === username);
+    const head = isTester
+      ? `<h1>My reports</h1><p class="muted">Feedback you've submitted</p>`
+      : `<h1>Feedback</h1><p class="muted">All bug reports and feedback from testers</p>`;
+    return `
+    <div class="page-head"><div>${head}</div></div>
+    ${items.length ? `<div class="grid" style="gap:14px">${items.map(f=>`
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px">
+          <div><span class="badge ${f.type==='Bug'?'danger':f.type==='Feature request'?'warn':'green'}">${esc(f.type)}</span>
+          <span class="badge blue" style="margin-left:6px">${esc(f.product)}</span>
+          <h3 style="margin-top:10px">${esc(f.title)}</h3></div>
+          <span class="muted" style="font-size:12px;white-space:nowrap">${fmt(f.date)}</span>
+        </div>
+        <p style="margin:10px 0;white-space:pre-wrap">${esc(f.detail)}</p>
+        ${f.images.length?`<div class="grid grid-3">${f.images.map(s=>`<img class="img-thumb" src="${s}">`).join('')}</div>`:''}
+        ${!isTester?`<div class="muted" style="font-size:12px;margin-top:10px">Reported by ${esc(f.username)}</div>`:''}
+      </div>`).join('')}</div>`
+      : '<div class="empty">No reports yet</div>'}`;
+  }
+
+  // ---------- FORUM ----------
+  function forumView() {
+    const me = session.role === 'admin' ? 'admin' : session.tester.username;
+    return `
+    <div class="page-head"><div><h1>Community forum</h1><p class="muted">Help each other out — testers and admin can post</p></div></div>
+    <div class="card" style="margin-bottom:18px">
+      <textarea id="postBody" rows="3" placeholder="Ask a question or share a tip..."></textarea>
+      <button class="btn-primary" id="newPost" style="margin-top:10px">Post to forum</button>
+    </div>
+    ${S.posts.length ? S.posts.slice().reverse().map(p=>`
+      <div class="card" style="margin-bottom:14px">
+        <div class="forum-post">
+          <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px">
+            <div class="avatar" style="background:${avatarColor(p.username)}">${initials(p.username)}</div>
+            <div><b>${esc(p.username)}</b> <span class="muted" style="font-size:12px">· ${fmt(p.date)}</span></div>
+          </div>
+          <p style="white-space:pre-wrap;margin:0">${esc(p.body)}</p>
+        </div>
+        ${p.replies.map(r=>`<div class="reply">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px">
+            <div class="avatar" style="width:24px;height:24px;font-size:10px;background:${avatarColor(r.username)}">${initials(r.username)}</div>
+            <b style="font-size:13px">${esc(r.username)}</b><span class="muted" style="font-size:11px">· ${fmt(r.date)}</span>
+          </div>
+          <p style="margin:0;white-space:pre-wrap;font-size:14px">${esc(r.body)}</p></div>`).join('')}
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <input data-replyto="${p.id}" placeholder="Write a reply...">
+          <button class="btn-sm" data-replybtn="${p.id}">Reply</button>
+        </div>
+      </div>`).join('') : '<div class="empty">No posts yet. Start the conversation!</div>'}`;
+  }
+
+  // ---------- events ----------
+  function wire() {
+    const g = id => document.getElementById(id);
+    const on = (id, ev, fn) => { const el = g(id); if (el) el.addEventListener(ev, fn); };
+
+    // auth tabs
+    $app.querySelectorAll('[data-am]').forEach(b => b.onclick = () => { authMode = b.dataset.am; render(); });
+    on('adminLogin', 'click', () => {
+      if (g('au').value.trim() === S.admin.user && g('ap').value === S.admin.pass) { session = { role: 'admin' }; render(); }
+      else toast('Wrong admin credentials');
+    });
+    on('testerLogin', 'click', () => {
+      const t = S.testers.find(x => x.username === g('tu').value.trim() && x.password === g('tp').value);
+      if (t) { session = { role: 'tester', tester: t }; testerTab = 'feedback'; render(); }
+      else toast('Invalid username or password');
+    });
+    on('logout', 'click', () => { session = null; pendingImages = []; render(); });
+
+    // settings — admin
+    on('saveAdmin', 'click', async () => {
+      const u = g('saUser').value.trim();
+      const cur = g('saCur').value, nw = g('saNew').value, nw2 = g('saNew2').value;
+      if (!u) return toast('Username cannot be empty');
+      if (cur !== S.admin.pass) return toast('Current password is incorrect');
+      if (nw || nw2) {
+        if (nw !== nw2) return toast('New passwords do not match');
+        if (nw.length < 4) return toast('New password too short');
+        S.admin.pass = nw;
+      }
+      S.admin.user = u; await save(S); toast('Admin login updated'); render();
+    });
+
+    // settings — tester
+    on('saveTester', 'click', async () => {
+      const t = session.tester;
+      const u = g('stUser').value.trim();
+      const cur = g('stCur').value, nw = g('stNew').value, nw2 = g('stNew2').value;
+      if (!u) return toast('Username cannot be empty');
+      if (cur !== t.password) return toast('Current password is incorrect');
+      if (u !== t.username && S.testers.some(x => x.username === u && x.id !== t.id)) return toast('Username already taken');
+      if (nw || nw2) {
+        if (nw !== nw2) return toast('New passwords do not match');
+        if (nw.length < 4) return toast('New password too short');
+        t.password = nw;
+      }
+      t.username = u;
+      const rec = S.testers.find(x => x.id === t.id);
+      if (rec) { rec.username = t.username; rec.password = t.password; }
+      session.tester = rec || t;
+      await save(S); toast('Your login updated'); render();
+    });
+
+    // nav
+    $app.querySelectorAll('[data-atab]').forEach(b => b.onclick = () => { adminTab = b.dataset.atab; render(); if (adminTab==='campaigns') renderPreview(); });
+    $app.querySelectorAll('[data-ttab]').forEach(b => b.onclick = () => { testerTab = b.dataset.ttab; pendingImages = []; render(); });
+
+    // contacts
+    on('addContact', 'click', async () => {
+      const n = g('cn').value.trim(), e = g('ce').value.trim();
+      if (!n || !e) return toast('Name and email required');
+      S.contacts.push({ id: uid(), name: n, email: e }); await save(S); toast('Contact added'); render();
+    });
+    on('importCsv', 'click', async () => { importCsv(g('csv').value); });
+    on('importFile', 'click', () => g('csvFile').click());
+    on('csvFile', 'change', e => {
+      const f = e.target.files[0]; if (!f) return;
+      const rd = new FileReader(); rd.onload = () => importCsv(rd.result); rd.readAsText(f);
+    });
+    $app.querySelectorAll('[data-delc]').forEach(b => b.onclick = async () => {
+      S.contacts = S.contacts.filter(c => c.id !== b.dataset.delc); await save(S); render();
+    });
+
+    // campaigns
+    ['cprod', 'csub', 'cbody'].forEach(id => on(id, 'input', renderPreview));
+    if (adminTab === 'campaigns') renderPreview();
+    on('addProd', 'click', async () => {
+      const p = g('newprod').value.trim(); if (!p) return;
+      if (!S.products.includes(p)) S.products.push(p);
+      await save(S); toast('Product added'); render();
+    });
+    $app.querySelectorAll('[data-delprod]').forEach(b => b.onclick = async () => {
+      const p = b.dataset.delprod;
+      if (S.testers.some(t => t.product === p)) return toast('Cannot remove — testers are still testing this product');
+      S.products = S.products.filter(x => x !== p);
+      await save(S); toast('Product removed'); render();
+    });
+    on('sendBlast', 'click', async () => {
+      if (!S.contacts.length) return toast('No contacts to send to');
+      const prod = g('cprod').value;
+      S.campaigns.push({ id: uid(), product: prod, subject: g('csub').value, body: g('cbody').value,
+        sent: S.contacts.map(c => ({ name: c.name, email: c.email })), date: Date.now() });
+      await save(S); toast(`Blast sent to ${S.contacts.length} contacts`); render();
+    });
+    $app.querySelectorAll('[data-accept]').forEach(b => b.onclick = async () => {
+      const [email, product] = b.dataset.accept.split('|');
+      const c = S.contacts.find(x => x.email === email) || { name: email.split('@')[0], email };
+      const base = c.name.toLowerCase().replace(/[^a-z]/g, '').slice(0, 8) || 'user';
+      let username = base, i = 1; while (S.testers.find(t => t.username === username)) username = base + (i++);
+      const password = Math.random().toString(36).slice(2, 8);
+      S.testers.push({ id: uid(), name: c.name, email, username, password, product });
+      await save(S);
+      toast(`Login created — user: ${username} · pass: ${password}`);
+      render();
+    });
+    $app.querySelectorAll('[data-creds]').forEach(b => b.onclick = () => {
+      const t = S.testers.find(x => x.id === b.dataset.creds);
+      toast(`${t.name} — user: ${t.username} · pass: ${t.password}`);
+    });
+
+    // feedback
+    on('fimg', 'change', e => {
+      pendingImages = [];
+      const files = [...e.target.files].slice(0, 6);
+      let done = 0;
+      if (!files.length) { g('imgPreview').innerHTML = ''; return; }
+      files.forEach(f => {
+        const rd = new FileReader();
+        rd.onload = () => {
+          pendingImages.push(rd.result); done++;
+          if (done === files.length) g('imgPreview').innerHTML = pendingImages.map(s => `<img class="img-thumb" src="${s}">`).join('');
+        };
+        rd.readAsDataURL(f);
+      });
+    });
+    on('submitFeedback', 'click', async () => {
+      const t = session.tester;
+      const title = g('ftitle').value.trim();
+      if (!title) return toast('Add a title');
+      S.feedback.push({ id: uid(), username: t.username, product: t.product, type: g('ftype').value,
+        title, detail: g('fdetail').value.trim(), images: pendingImages.slice(), date: Date.now() });
+      await save(S); pendingImages = []; toast('Report submitted'); testerTab = 'myreports'; render();
+    });
+
+    // forum
+    on('newPost', 'click', async () => {
+      const me = session.role === 'admin' ? 'admin' : session.tester.username;
+      const body = g('postBody').value.trim(); if (!body) return;
+      S.posts.push({ id: uid(), username: me, body, date: Date.now(), replies: [] });
+      await save(S); render();
+    });
+    $app.querySelectorAll('[data-replybtn]').forEach(b => b.onclick = async () => {
+      const me = session.role === 'admin' ? 'admin' : session.tester.username;
+      const inp = $app.querySelector(`[data-replyto="${b.dataset.replybtn}"]`);
+      const body = inp.value.trim(); if (!body) return;
+      const p = S.posts.find(x => x.id === b.dataset.replybtn);
+      p.replies.push({ username: me, body, date: Date.now() });
+      await save(S); render();
+    });
+  }
+
+  async function importCsv(text) {
+    if (!text || !text.trim()) return toast('Nothing to import');
+    let added = 0;
+    text.split(/\r?\n/).forEach(line => {
+      const parts = line.split(',').map(s => s.trim());
+      if (parts.length >= 2 && parts[1].includes('@')) {
+        if (!S.contacts.find(c => c.email === parts[1])) {
+          S.contacts.push({ id: uid(), name: parts[0], email: parts[1] }); added++;
+        }
+      }
+    });
+    await save(S); toast(`Imported ${added} contacts`); render();
+  }
+
+  // ---------- boot ----------
+  (async () => { S = await load(); render(); })();
+})();
+</script>
